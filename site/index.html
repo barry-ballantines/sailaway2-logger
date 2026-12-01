@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071b2b">
+    <title>Sailaway2 Boat Logger</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <p class="eyebrow">SAILAWAY2 LOGGER</p>
+        <h1>Boat position log</h1>
+        <p class="intro">Recent magnetic course and speed readings.</p>
+      </header>
+
+      <form id="boat-form" class="boat-form">
+        <label for="boat-number">Boat number</label>
+        <div class="form-row">
+          <input
+            id="boat-number"
+            name="nr"
+            inputmode="numeric"
+            pattern="[0-9]{1,10}"
+            maxlength="10"
+            placeholder="e.g. 29996"
+            required
+          >
+          <button type="submit">View boat</button>
+        </div>
+      </form>
+
+      <p id="status" class="status" role="status" aria-live="polite">
+        Enter a boat number to view its readings.
+      </p>
+
+      <section id="boat-data" class="boat-data" hidden>
+        <div class="boat-heading">
+          <div>
+            <p class="eyebrow">BOAT</p>
+            <h2 id="boat-title"></h2>
+          </div>
+          <p id="updated-at" class="updated-at"></p>
+        </div>
+
+        <div class="readings">
+          <article class="reading-card">
+            <p class="eyebrow">LAST POSITION (UTC)</p>
+            <p id="position-time" class="reading-value reading-time"></p>
+          </article>
+          <article class="reading-card">
+            <p class="eyebrow">MAGNETIC COURSE</p>
+            <p id="course" class="reading-value"></p>
+          </article>
+          <article class="reading-card">
+            <p class="eyebrow">SPEED</p>
+            <p id="speed" class="reading-value"></p>
+          </article>
+        </div>
+
+        <section class="history-section" aria-labelledby="history-title">
+          <div class="section-heading">
+            <h3 id="history-title">Recent readings</h3>
+            <a id="source-link" href="#" target="_blank" rel="noopener noreferrer">
+              Sailaway2 boat page
+            </a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Position time (UTC)</th>
+                  <th scope="col">Magnetic course</th>
+                  <th scope="col">Speed</th>
+                </tr>
+              </thead>
+              <tbody id="history-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>
