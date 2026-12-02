@@ -32,26 +32,125 @@ function formatUtc(value) {
   }).format(date);
 }
 
+function formatHourUtc(value) {
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(value);
+}
+
 function formatNumber(value, digits = 1) {
   return new Intl.NumberFormat(undefined, {
     maximumFractionDigits: digits,
   }).format(value);
 }
 
+function averageHeading(readings) {
+  let sinTotal = 0;
+  let cosTotal = 0;
+  for (const reading of readings) {
+    const radians = (reading.magnetic_course_deg * Math.PI) / 180;
+    sinTotal += Math.sin(radians);
+    cosTotal += Math.cos(radians);
+  }
+  if (Math.hypot(sinTotal, cosTotal) < 1e-10) {
+    return null;
+  }
+  return ((Math.atan2(sinTotal, cosTotal) * 180) / Math.PI + 360) % 360;
+}
+
+function appendReadingRow(tableBody, reading) {
+  const row = document.createElement("tr");
+  const values = [
+    formatUtc(reading.position_time_utc),
+    `${formatNumber(reading.magnetic_course_deg)}°`,
+    `${formatNumber(reading.speed_knots)} kn`,
+  ];
+  for (const value of values) {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    row.append(cell);
+  }
+  tableBody.append(row);
+}
+
 function renderHistory(readings) {
   historyRows.replaceChildren();
-  for (const reading of readings.slice().reverse()) {
-    const row = document.createElement("tr");
-    const values = [
-      formatUtc(reading.position_time_utc),
-      `${formatNumber(reading.magnetic_course_deg)}°`,
-      `${formatNumber(reading.speed_knots)} kn`,
-    ];
-    for (const value of values) {
-      const cell = document.createElement("td");
-      cell.textContent = value;
-      row.append(cell);
+  const hours = new Map();
+  for (const reading of readings) {
+    const timestamp = new Date(reading.position_time_utc).getTime();
+    if (Number.isNaN(timestamp)) {
+      throw new Error("A reading has an invalid position time.");
     }
+    const hourEnd = Math.ceil(timestamp / 3600000) * 3600000;
+    if (!hours.has(hourEnd)) {
+      hours.set(hourEnd, []);
+    }
+    hours.get(hourEnd).push(reading);
+  }
+
+  for (const [hourEnd, hourReadings] of [...hours.entries()].sort(
+    (first, second) => second[0] - first[0],
+  )) {
+    hourReadings.sort(
+      (first, second) =>
+        new Date(second.position_time_utc) - new Date(first.position_time_utc),
+    );
+
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 3;
+    const details = document.createElement("details");
+    details.className = "hour-group";
+
+    const summary = document.createElement("summary");
+    summary.className = "hour-summary";
+    const heading = averageHeading(hourReadings);
+    const averageSpeed =
+      hourReadings.reduce((total, reading) => total + reading.speed_knots, 0) /
+      hourReadings.length;
+    const summaryValues = [
+      formatHourUtc(new Date(hourEnd)),
+      heading === null ? "—" : `${formatNumber(heading)}°`,
+      `${formatNumber(averageSpeed)} kn`,
+    ];
+    for (const value of summaryValues) {
+      const item = document.createElement("span");
+      item.textContent = value;
+      summary.append(item);
+    }
+
+    const detailWrap = document.createElement("div");
+    detailWrap.className = "table-wrap hour-detail";
+    const detailTable = document.createElement("table");
+    const detailHead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    for (const label of [
+      "Position time (UTC)",
+      "Magnetic course",
+      "Speed",
+    ]) {
+      const header = document.createElement("th");
+      header.scope = "col";
+      header.textContent = label;
+      headerRow.append(header);
+    }
+    detailHead.append(headerRow);
+    const detailBody = document.createElement("tbody");
+    for (const reading of hourReadings) {
+      appendReadingRow(detailBody, reading);
+    }
+    detailTable.append(detailHead, detailBody);
+    detailWrap.append(detailTable);
+    details.append(summary, detailWrap);
+    cell.append(details);
+    row.append(cell);
     historyRows.append(row);
   }
 }
