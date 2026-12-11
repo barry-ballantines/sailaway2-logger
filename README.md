@@ -1,6 +1,6 @@
 # Sailaway2 Boat Logger
 
-Collects each configured boat's last-position time (UTC), magnetic course, and speed from its public Sailaway2 boat page. A static dashboard displays the latest sample and retained history grouped by UTC hour, with average heading and speed for each hour and expandable individual readings.
+Collects each configured boat's last-position time (UTC), magnetic heading, and speed from its public Sailaway2 boat page. A static dashboard displays the latest sample and retained history grouped by UTC hour, with average magnetic heading and speed for each hour and expandable individual readings.
 
 ## How it works
 

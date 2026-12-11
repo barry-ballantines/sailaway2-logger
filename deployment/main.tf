@@ -82,7 +82,7 @@ resource "aws_iam_role_policy" "collector" {
 
 resource "aws_lambda_function" "collector" {
   function_name    = local.collector_name
-  description      = "Fetches Sailaway2 boat position, magnetic course, and speed."
+  description      = "Fetches Sailaway2 boat position, magnetic heading, and speed."
   role             = aws_iam_role.collector.arn
   runtime          = "python3.12"
   handler          = "app.lambda_handler"

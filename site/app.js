@@ -133,7 +133,7 @@ function renderHistory(readings) {
     const headerRow = document.createElement("tr");
     for (const label of [
       "Position time (UTC)",
-      "Magnetic course",
+      "Magnetic heading",
       "Speed",
     ]) {
       const header = document.createElement("th");

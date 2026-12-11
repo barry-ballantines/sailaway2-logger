@@ -106,7 +106,7 @@ def parse_boat_page(html, boat_number):
     course = float(heading_speed.group(1))
     speed = float(heading_speed.group(2))
     if not 0 <= course <= 360:
-        raise ValueError("Magnetic course must be between 0 and 360 degrees.")
+        raise ValueError("Magnetic heading must be between 0 and 360 degrees.")
 
     position_time = datetime.strptime(
         position_match.group(1), "%Y-%m-%d %H:%M"
