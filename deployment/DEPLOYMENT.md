@@ -107,8 +107,9 @@ The Terraform settings are in `deployment/variables.tf`. Defaults are:
 - Resource name prefix: `sailaway2-logger`
 - Boat numbers: `29996`
 - History limit: `1000` readings per boat
+- Collector enabled: `true`
 
-You can keep the defaults or supply your own values to `terraform plan` and `terraform apply`. Boat numbers must be comma-separated numbers, for example `29996,12345`. The prefix must be lowercase letters, digits, or hyphens and 2–21 characters long.
+You can keep the defaults or supply your own values to `terraform plan` and `terraform apply`. Boat numbers must be comma-separated numbers, for example `29996,12345`. The prefix must be lowercase letters, digits, or hyphens and 2–21 characters long. Set `collector_enabled=false` to disable scheduled collection without removing the deployment.
 
 ## 4. Run the collector tests
 
@@ -279,6 +280,36 @@ The response should include the updated boat numbers. If invocation fails, check
 ## 11. Updating or removing the deployment
 
 For Lambda code, boat-number, or history-limit changes, run `terraform plan` and `terraform apply` again from `deployment/` using the new values. Terraform packages `lambda/app.py` automatically.
+
+To stop scheduled collection without uninstalling the logger, apply the configuration with `collector_enabled=false`:
+
+PowerShell:
+
+```powershell
+terraform apply -var="collector_enabled=false"
+```
+
+Git Bash:
+
+```bash
+terraform apply -var="collector_enabled=false"
+```
+
+To restart scheduled collection, apply with `collector_enabled=true`:
+
+PowerShell:
+
+```powershell
+terraform apply -var="collector_enabled=true"
+```
+
+Git Bash:
+
+```bash
+terraform apply -var="collector_enabled=true"
+```
+
+If you use non-default values for `region`, `name_prefix`, `boat_numbers`, or `history_limit`, include those values in the stop and restart commands to keep the deployment unchanged.
 
 For website-only changes, repeat the upload in step 8 and invalidate CloudFront as in step 9.
 

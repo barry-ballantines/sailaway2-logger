@@ -154,7 +154,7 @@ resource "aws_scheduler_schedule" "collector" {
   name                = local.schedule_name
   description         = "Scan configured Sailaway2 boats every ten minutes."
   schedule_expression = "rate(10 minutes)"
-  state               = "ENABLED"
+  state               = var.collector_enabled ? "ENABLED" : "DISABLED"
 
   flexible_time_window {
     mode = "OFF"

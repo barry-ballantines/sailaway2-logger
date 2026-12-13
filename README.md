@@ -23,11 +23,25 @@ terraform init
 terraform apply -var="boat_numbers=$boatNumbers" -var="region=eu-west-1"
 ```
 
-`boat_numbers` is a comma-separated list; every listed boat is scanned on each schedule run. `history_limit` controls the maximum distinct readings retained per boat. For example:
+`boat_numbers` is a comma-separated list; every listed boat is scanned on each schedule run. `history_limit` controls the maximum distinct readings retained per boat. `collector_enabled` controls whether the schedule invokes the collector and defaults to `true`. For example:
 
 ```powershell
 terraform apply -var="boat_numbers=29996" -var="history_limit=2000" -var="region=eu-west-1"
 ```
+
+To stop scheduled collection without removing the deployment:
+
+```powershell
+terraform apply -var="collector_enabled=false"
+```
+
+To resume scheduled collection:
+
+```powershell
+terraform apply -var="collector_enabled=true"
+```
+
+When your deployment uses non-default values for other variables, include those values in the stop and restart commands as well.
 
 After Terraform finishes, publish the static files and invalidate the CloudFront cache:
 

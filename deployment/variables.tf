@@ -36,3 +36,9 @@ variable "history_limit" {
     error_message = "history_limit must be an integer between 1 and 10000."
   }
 }
+
+variable "collector_enabled" {
+  description = "Whether the collector schedule is enabled."
+  type        = bool
+  default     = true
+}
