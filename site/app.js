@@ -45,6 +45,16 @@ function formatHourUtc(value) {
   }).format(value);
 }
 
+function formatDayUtc(value) {
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(value);
+}
+
 function formatNumber(value, digits = 1) {
   return new Intl.NumberFormat(undefined, {
     maximumFractionDigits: digits,
@@ -82,74 +92,109 @@ function appendReadingRow(tableBody, reading) {
 
 function renderHistory(readings) {
   historyRows.replaceChildren();
-  const hours = new Map();
+  const days = new Map();
   for (const reading of readings) {
     const timestamp = new Date(reading.position_time_utc).getTime();
     if (Number.isNaN(timestamp)) {
       throw new Error("A reading has an invalid position time.");
     }
+    const dayStart = Math.floor(timestamp / 86400000) * 86400000;
+    if (!days.has(dayStart)) {
+      days.set(dayStart, new Map());
+    }
     const hourEnd = Math.ceil(timestamp / 3600000) * 3600000;
+    const hours = days.get(dayStart);
     if (!hours.has(hourEnd)) {
       hours.set(hourEnd, []);
     }
     hours.get(hourEnd).push(reading);
   }
 
-  for (const [hourEnd, hourReadings] of [...hours.entries()].sort(
+  const sortedDays = [...days.entries()].sort(
     (first, second) => second[0] - first[0],
-  )) {
-    hourReadings.sort(
-      (first, second) =>
-        new Date(second.position_time_utc) - new Date(first.position_time_utc),
-    );
-
+  );
+  for (const [dayStart, hours] of sortedDays) {
+    const dayReadings = [...hours.values()].flat();
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = 3;
-    const details = document.createElement("details");
-    details.className = "hour-group";
+    const dayDetails = document.createElement("details");
+    dayDetails.className = "day-group";
+    dayDetails.open = dayStart === sortedDays[0][0];
 
-    const summary = document.createElement("summary");
-    summary.className = "hour-summary";
-    const heading = averageHeading(hourReadings);
-    const averageSpeed =
-      hourReadings.reduce((total, reading) => total + reading.speed_knots, 0) /
-      hourReadings.length;
-    const summaryValues = [
-      formatHourUtc(new Date(hourEnd)),
-      heading === null ? "—" : `${formatNumber(heading)}°`,
-      `${formatNumber(averageSpeed)} kn`,
-    ];
-    for (const value of summaryValues) {
+    const daySummary = document.createElement("summary");
+    daySummary.className = "day-summary";
+    const dayHeading = averageHeading(dayReadings);
+    const dayAverageSpeed =
+      dayReadings.reduce((total, reading) => total + reading.speed_knots, 0) /
+      dayReadings.length;
+    for (const value of [
+      formatDayUtc(new Date(dayStart)),
+      dayHeading === null ? "—" : `${formatNumber(dayHeading)}°`,
+      `${formatNumber(dayAverageSpeed)} kn`,
+    ]) {
       const item = document.createElement("span");
       item.textContent = value;
-      summary.append(item);
+      daySummary.append(item);
     }
 
-    const detailWrap = document.createElement("div");
-    detailWrap.className = "table-wrap hour-detail";
-    const detailTable = document.createElement("table");
-    const detailHead = document.createElement("thead");
-    const headerRow = document.createElement("tr");
-    for (const label of [
-      "Position time (UTC)",
-      "Magnetic heading",
-      "Speed",
-    ]) {
-      const header = document.createElement("th");
-      header.scope = "col";
-      header.textContent = label;
-      headerRow.append(header);
+    const hourGroups = document.createElement("div");
+    hourGroups.className = "day-detail";
+    for (const [hourEnd, hourReadings] of [...hours.entries()].sort(
+      (first, second) => second[0] - first[0],
+    )) {
+      hourReadings.sort(
+        (first, second) =>
+          new Date(second.position_time_utc) -
+          new Date(first.position_time_utc),
+      );
+
+      const hourDetails = document.createElement("details");
+      hourDetails.className = "hour-group";
+      const hourSummary = document.createElement("summary");
+      hourSummary.className = "hour-summary";
+      const hourHeading = averageHeading(hourReadings);
+      const hourAverageSpeed =
+        hourReadings.reduce((total, reading) => total + reading.speed_knots, 0) /
+        hourReadings.length;
+      for (const value of [
+        formatHourUtc(new Date(hourEnd)),
+        hourHeading === null ? "—" : `${formatNumber(hourHeading)}°`,
+        `${formatNumber(hourAverageSpeed)} kn`,
+      ]) {
+        const item = document.createElement("span");
+        item.textContent = value;
+        hourSummary.append(item);
+      }
+
+      const detailWrap = document.createElement("div");
+      detailWrap.className = "table-wrap hour-detail";
+      const detailTable = document.createElement("table");
+      const detailHead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      for (const label of [
+        "Position time (UTC)",
+        "Magnetic heading",
+        "Speed",
+      ]) {
+        const header = document.createElement("th");
+        header.scope = "col";
+        header.textContent = label;
+        headerRow.append(header);
+      }
+      detailHead.append(headerRow);
+      const detailBody = document.createElement("tbody");
+      for (const reading of hourReadings) {
+        appendReadingRow(detailBody, reading);
+      }
+      detailTable.append(detailHead, detailBody);
+      detailWrap.append(detailTable);
+      hourDetails.append(hourSummary, detailWrap);
+      hourGroups.append(hourDetails);
     }
-    detailHead.append(headerRow);
-    const detailBody = document.createElement("tbody");
-    for (const reading of hourReadings) {
-      appendReadingRow(detailBody, reading);
-    }
-    detailTable.append(detailHead, detailBody);
-    detailWrap.append(detailTable);
-    details.append(summary, detailWrap);
-    cell.append(details);
+
+    dayDetails.append(daySummary, hourGroups);
+    cell.append(dayDetails);
     row.append(cell);
     historyRows.append(row);
   }
